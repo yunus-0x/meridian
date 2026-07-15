@@ -1,21 +1,21 @@
 # Meridian
 
-**Autonomous Meteora DLMM liquidity management agent for Solana, powered by LLMs.**
+**Agen manajemen likuiditas otomatis untuk Meteora DLMM di Solana, ditenagai oleh LLM.**
 
 **Links:** [Website](https://agentmeridian.xyz) | [Telegram](https://t.me/agentmeridian) | [X](https://x.com/meridian_agent)
 
-Meridian runs continuous screening and management cycles, deploying capital into high-quality Meteora DLMM pools and closing positions based on live PnL, yield, and range data. It learns from every position it closes.
+Meridian menjalankan siklus screening dan manajemen secara kontinu — mendeploy modal ke pool Meteora DLMM berkualitas tinggi dan menutup posisi berdasarkan data PnL, yield, dan range secara langsung. Ia belajar dari setiap posisi yang ditutup.
 
 ---
 
 ## What it does
 
-- **Screens pools** — scans Meteora DLMM pools against configurable thresholds (fee/TVL ratio, organic score, holder count, mcap, bin step) and surfaces high-quality opportunities
-- **Manages positions** — monitors, claims fees, and closes LP positions autonomously; decides to STAY, CLOSE, or REDEPLOY based on live data
-- **Learns from performance** — studies top LPers in target pools, saves structured lessons, and evolves screening thresholds based on closed position history
-- **Discord signals** — optional Discord listener watches LP Army channels for Solana token calls and queues them for screening
-- **Telegram chat** — full agent chat via Telegram, plus cycle reports and OOR alerts
-- **Claude Code integration** — run AI-powered screening and management directly from your terminal using Claude Code slash commands
+- **Screens pools** — memindai pool Meteora DLMM terhadap threshold yang bisa dikonfigurasi (fee/TVL ratio, organic score, jumlah holder, mcap, bin step) dan menampilkan peluang terbaik
+- **Manages positions** — memonitor, claim fee, dan menutup posisi LP secara otonom; memutuskan STAY, CLOSE, atau REDEPLOY berdasarkan data langsung
+- **Learns from performance** — mempelajari top LPer di pool target, menyimpan pelajaran terstruktur, dan mengembangkan threshold screening berdasarkan histori posisi yang ditutup
+- **Discord signals** — Discord listener opsional yang memantau channel LP Army untuk token call Solana dan mengantrekannya untuk screening
+- **Telegram chat** — chat agen penuh via Telegram, plus laporan siklus dan notifikasi OOR
+- **Claude Code integration** — jalankan screening dan management bertenaga AI langsung dari terminal menggunakan Claude Code slash commands
 
 ---
 
@@ -49,9 +49,9 @@ Agents are powered via **OpenRouter** and can be swapped for any compatible mode
 - Node.js 18+
 - [OpenRouter](https://openrouter.ai) API key
 - Solana wallet (base58 private key)
-- Solana RPC endpoint ([Helius](https://helius.xyz) recommended)
-- Telegram bot token (optional)
-- [Claude Code](https://claude.ai/code) CLI (optional, for terminal slash commands)
+- Solana RPC endpoint ([Helius](https://helius.xyz) direkomendasikan)
+- Telegram bot token (opsional)
+- [Claude Code](https://claude.ai/code) CLI (opsional, untuk slash commands di terminal)
 
 ---
 
@@ -65,25 +65,25 @@ cd meridian
 npm install
 ```
 
-### 2. Run the setup wizard
+### 2. Jalankan setup wizard
 
 ```bash
 npm run setup
 ```
 
-The wizard writes **both** files at the repo root:
+Wizard akan menulis **dua** file di root repo:
 
-| Goes in `.env` | Goes in `user-config.json` |
+| Masuk ke `.env` | Masuk ke `user-config.json` |
 |---|---|
 | `WALLET_PRIVATE_KEY`, `OPENROUTER_API_KEY`, `RPC_URL`, `HELIUS_API_KEY` | Risk preset, deploy size, max positions |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_ALLOWED_USER_IDS` | Strategy, screening filters, exit rules, trailing TP |
 | `DRY_RUN` | Position sizing, cycle intervals, per-role LLM models, `solMode` |
 
-`TELEGRAM_CHAT_ID` only needs to live in `.env` — setup also copies it to `user-config.json` when provided. Takes about 2 minutes.
+`TELEGRAM_CHAT_ID` hanya perlu di `.env` — setup juga menyalinnya ke `user-config.json` jika tersedia. Memakan waktu sekitar 2 menit.
 
-**Or set up manually:**
+**Atau setup manual:**
 
-Create `.env`:
+Buat `.env`:
 
 ```env
 WALLET_PRIVATE_KEY=your_base58_private_key
@@ -95,9 +95,9 @@ TELEGRAM_CHAT_ID=                       # auto-filled on first message
 DRY_RUN=true                            # set false for live trading
 ```
 
-> Never put your private key or API keys in `user-config.json` — use `.env` only. Both files are gitignored.
+> Jangan pernah taruh private key atau API keys di `user-config.json` — gunakan `.env` saja. Kedua file sudah digitignore.
 
-Optional encrypted `.env` flow:
+Opsional — flow `.env` terenkripsi:
 
 ```bash
 cp .env .env.raw
@@ -105,43 +105,43 @@ printf "replace-with-a-long-local-key\n" > .envrypt
 npm run env:encrypt
 ```
 
-Meridian loads envrypt-style encrypted values automatically. Keep `.env.raw` and `.envrypt` local; both are gitignored.
+Meridian memuat nilai terenkripsi secara otomatis. Simpan `.env.raw` dan `.envrypt` secara lokal; keduanya sudah digitignore.
 
-Copy config and edit as needed:
+Salin config dan edit sesuai kebutuhan:
 
 ```bash
 cp user-config.example.json user-config.json
 ```
 
-See [Config reference](#config-reference) below.
+Lihat [Config reference](#config-reference) di bawah.
 
-### 3. Run
+### 3. Jalankan
 
 ```bash
-npm run dev    # dry run — no on-chain transactions
+npm run dev    # dry run — tidak ada transaksi on-chain
 npm start      # live mode
 ```
 
-On startup Meridian fetches your wallet balance, open positions, and top pool candidates, then begins autonomous cycles immediately.
+Saat startup, Meridian mengambil saldo wallet, posisi terbuka, dan kandidat pool teratas, lalu memulai siklus otonom segera.
 
-### Run with PM2 (VPS / always-on)
+### Jalankan dengan PM2 (VPS / 24-7)
 
-PM2 is the recommended way to keep Telegram control online on a VPS. **Always start via the ecosystem file** so the working directory and script path stay pinned to the repo:
+PM2 adalah cara yang direkomendasikan untuk menjaga kontrol Telegram tetap online di VPS. **Selalu mulai lewat ecosystem file** agar working directory dan script path tetap tertuju ke repo:
 
 ```bash
 npm install
-npm run pm2:start    # uses ecosystem.config.cjs — do NOT use "pm2 start index.js"
+npm run pm2:start    # menggunakan ecosystem.config.cjs — jangan pakai "pm2 start index.js"
 pm2 save
 ```
 
-After `.env`, `user-config.json`, or code changes:
+Setelah perubahan `.env`, `user-config.json`, atau kode:
 
 ```bash
-npm run pm2:restart  # re-reads .env on each restart
+npm run pm2:restart  # membaca ulang .env setiap restart
 npm run pm2:logs
 ```
 
-To update an existing PM2 install:
+Untuk update instalasi PM2 yang sudah ada:
 
 ```bash
 git pull
@@ -150,7 +150,7 @@ npm run pm2:restart
 pm2 save
 ```
 
-If a previous PM2 run was started incorrectly, reset it once:
+Jika PM2 sebelumnya dijalankan dengan cara yang salah, reset sekali:
 
 ```bash
 pm2 delete meridian
@@ -167,21 +167,21 @@ pm2 save
 | First screening | On cron schedule | May run one cycle right at startup |
 | Best for | Local dev / testing | VPS / 24-7 operation |
 
-On startup, logs show `Repo: ... | cwd: ... | PM2 id: ...`. **Repo and cwd must match.** If they differ, delete the process and use `npm run pm2:start` again.
+Saat startup, log akan menampilkan `Repo: ... | cwd: ... | PM2 id: ...`. **Repo dan cwd harus cocok.** Jika berbeda, hapus proses dan gunakan `npm run pm2:start` lagi.
 
-**Common PM2 issues**
+**Masalah PM2 umum**
 
-| Symptom | Likely cause | Fix |
+| Gejala | Kemungkinan penyebab | Perbaikan |
 |---|---|---|
-| Crash loop after `git pull` | `npm install` skipped | `npm install && npm run pm2:restart` |
-| Missing wallet / API keys | Started with `pm2 start index.js` from wrong directory | `pm2 delete meridian && npm run pm2:start` |
-| `.env` changes ignored | Old PM2 env snapshot | `npm run pm2:restart` (`.env` now overrides stale PM2 env) |
-| Telegram `401 Unauthorized` | Invalid `TELEGRAM_BOT_TOKEN` (not chat ID) | Fix token in `.env`; if encrypted, ensure `.envrypt` exists |
-| Telegram commands ignored | Missing/wrong `TELEGRAM_CHAT_ID` | Set in `.env` (or `telegramChatId` in `user-config.json`) |
-| Duplicate polling / 409 errors | `nohup node index.js` or second PM2 instance running | Kill stray processes; run only one PM2 app |
-| Encrypted env crash at boot | `# encrypted` lines without `.envrypt` key | Add `.envrypt` or use plain `.env` values |
+| Crash loop setelah `git pull` | `npm install` terlewat | `npm install && npm run pm2:restart` |
+| Wallet/API keys hilang | Dimulai dengan `pm2 start index.js` dari direktori salah | `pm2 delete meridian && npm run pm2:start` |
+| Perubahan `.env` diabaikan | Snapshot PM2 lama | `npm run pm2:restart` (`.env` sekarang override PM2 env lama) |
+| Telegram `401 Unauthorized` | `TELEGRAM_BOT_TOKEN` tidak valid (bukan chat ID) | Perbaiki token di `.env`; jika terenkripsi, pastikan `.envrypt` ada |
+| Perintah Telegram diabaikan | `TELEGRAM_CHAT_ID` salah/hilang | Set di `.env` (atau `telegramChatId` di `user-config.json`) |
+| Duplikasi polling / error 409 | `nohup node index.js` atau instance PM2 kedua berjalan | Bunuh proses liar; jalankan hanya satu PM2 app |
+| Encrypted env crash di boot | Baris `# encrypted` tanpa key `.envrypt` | Tambah `.envrypt` atau gunakan nilai `.env` biasa |
 
-Avoid `nohup node index.js` — it runs outside PM2 and can leave a duplicate Telegram poller fighting the managed process.
+Hindari `nohup node index.js` — ini berjalan di luar PM2 dan bisa meninggalkan duplikat Telegram poller yang bertabrakan dengan proses terkelola.
 
 ---
 
@@ -371,7 +371,7 @@ meridian balance
 
 ## Discord listener
 
-The Discord listener watches configured channels (e.g. LP Army) for Solana token calls and queues them as signals for the screener agent.
+Discord listener memantau channel yang dikonfigurasi (misalnya LP Army) untuk token call Solana dan mengantrekannya sebagai sinyal untuk agen screener.
 
 ### Setup
 
@@ -380,7 +380,7 @@ cd discord-listener
 npm install
 ```
 
-Add to your root `.env`:
+Tambah ke root `.env`:
 
 ```env
 DISCORD_USER_TOKEN=your_discord_account_token   # from browser DevTools → Network
@@ -389,7 +389,7 @@ DISCORD_CHANNEL_IDS=channel1,channel2            # comma-separated
 DISCORD_MIN_FEES_SOL=5                           # minimum pool fees to pass pre-check
 ```
 
-> This uses a selfbot (personal account automation, not a bot token). Use responsibly.
+> Ini menggunakan selfbot (otomatisasi akun pribadi, bukan bot token). Gunakan secara bertanggung jawab.
 
 ### Run
 
@@ -398,7 +398,7 @@ cd discord-listener
 npm start
 ```
 
-Or run it in a separate terminal alongside the main agent. Signals are written to `discord-signals.json` and picked up automatically by `/screen` and `node cli.js screen`.
+Atau jalankan di terminal terpisah bersama agen utama. Sinyal ditulis ke `discord-signals.json` dan diambil otomatis oleh `/screen` dan `node cli.js screen`.
 
 ### Signal pipeline
 
@@ -430,8 +430,8 @@ Add known rug/farm deployer wallet addresses to `deployer-blacklist.json`:
 
 ### Setup
 
-1. Create a bot via [@BotFather](https://t.me/BotFather) and copy the token
-2. Add to `.env`:
+1. Buat bot lewat [@BotFather](https://t.me/BotFather) dan salin tokennya
+2. Tambah ke `.env`:
 
 ```env
 TELEGRAM_BOT_TOKEN=<token>
@@ -439,20 +439,20 @@ TELEGRAM_CHAT_ID=<your chat id>          # .env alone is enough; also saved to u
 TELEGRAM_ALLOWED_USER_IDS=<user id>    # required for group/supergroup control
 ```
 
-Meridian does **not** auto-register the first chat for safety — you must set `TELEGRAM_CHAT_ID` explicitly. For groups, also set `TELEGRAM_ALLOWED_USER_IDS` or inbound commands are ignored.
+Meridian **tidak** auto-register chat pertama demi keamanan — kamu harus set `TELEGRAM_CHAT_ID` secara eksplisit. Untuk grup, set juga `TELEGRAM_ALLOWED_USER_IDS` atau perintah masuk akan diabaikan.
 
-`401 Unauthorized` in logs means a bad `TELEGRAM_BOT_TOKEN` (invalid, revoked, or encrypted without a working `.envrypt` key) — not a chat ID problem.
+`401 Unauthorized` di log berarti `TELEGRAM_BOT_TOKEN` tidak valid (salah, dicabut, atau terenkripsi tanpa key `.envrypt` yang berfungsi) — bukan masalah chat ID.
 
-### Notifications
+### Notifikasi
 
-Meridian sends notifications automatically for:
-- Management cycle reports (reasoning + decisions)
-- Screening cycle reports (what it found, whether it deployed)
-- OOR alerts when a position leaves range past `outOfRangeWaitMinutes`
-- Deploy: pair, amount, position address, tx hash
-- Close: pair and PnL
+Meridian mengirim notifikasi secara otomatis untuk:
+- Laporan siklus management (alasan + keputusan)
+- Laporan siklus screening (apa yang ditemukan, apakah mendeploy)
+- Peringatan OOR saat posisi meninggalkan range melebihi `outOfRangeWaitMinutes`
+- Deploy: pair, jumlah, alamat posisi, tx hash
+- Close: pair dan PnL
 
-### Telegram commands
+### Perintah Telegram
 
 | Command | Action |
 |---|---|
@@ -460,7 +460,7 @@ Meridian sends notifications automatically for:
 | `/close <n>` | Close position by list index |
 | `/set <n> <note>` | Set a note on a position |
 
-You can also chat freely via Telegram using the same interface as the REPL. Only allowed user IDs can issue commands in groups.
+Kamu juga bisa chat bebas via Telegram menggunakan antarmuka yang sama dengan REPL. Hanya user ID yang diizinkan yang bisa mengeluarkan perintah di grup.
 
 ---
 
@@ -552,48 +552,48 @@ JUPITER_REFERRAL_FEE_BPS=50
 
 ### Lessons
 
-After every closed position the agent runs `studyTopLPers` on candidate pools, analyzes on-chain behavior of top performers (hold duration, entry/exit timing, win rates), and saves concrete lessons. Lessons are injected into subsequent agent cycles as part of the system context.
+Setelah setiap posisi ditutup, agen menjalankan `studyTopLPers` di pool kandidat, menganalisis perilaku on-chain dari para top performer (durasi hold, timing entry/exit, win rate), dan menyimpan pelajaran konkret. Pelajaran disuntikkan ke siklus agen berikutnya sebagai bagian dari konteks sistem.
 
-Add a lesson manually:
+Tambah pelajaran secara manual:
 ```bash
 node cli.js lessons add "Never deploy into pump.fun tokens under 2h old"
 ```
 
 ### Threshold evolution
 
-After 5+ positions have been closed, run:
+Setelah 5+ posisi ditutup, jalankan:
 ```bash
 node cli.js evolve
 ```
 
-This analyzes closed position performance (win rate, avg PnL, fee yields) and automatically adjusts screening thresholds in `user-config.json`. Changes take effect immediately.
+Ini menganalisis performa posisi yang ditutup (win rate, rata-rata PnL, fee yield) dan secara otomatis menyesuaikan threshold screening di `user-config.json`. Perubahan berlaku segera.
 
 ---
 
 ## HiveMind
 
-HiveMind sync uses Agent Meridian at `https://api.agentmeridian.xyz` by default with the built-in public key. Agents can register, pull shared lessons/presets, and push learning events without a separate registration flow.
+Sinkronisasi HiveMind menggunakan Agent Meridian di `https://api.agentmeridian.xyz` secara default dengan public key bawaan. Agen bisa mendaftar, menarik pelajaran/preset bersama, dan mendorong event pembelajaran tanpa alur registrasi terpisah.
 
-**What you get:**
-- Shared lessons from other Meridian agents
-- Strategy presets and crowd performance context
-- Role-aware lessons injected into future screener/manager prompts when `hiveMindPullMode` is `auto`
+**Yang kamu dapatkan:**
+- Pelajaran bersama dari agen Meridian lain
+- Strategy presets dan konteks performa kolektif
+- Pelajaran berdasarkan peran yang disuntikkan ke prompt screener/manager saat `hiveMindPullMode` adalah `auto`
 
-**What you share:**
-- Lessons from `lessons.json`
-- Closed-position performance events: pool, pool name, base mint, strategy, close reason, PnL, fees, and hold time
-- Agent heartbeat metadata: agent ID, version, timestamp, and basic capability flags
-- **Private keys and wallet balances are never sent**
+**Yang kamu bagikan:**
+- Pelajaran dari `lessons.json`
+- Event performa posisi yang ditutup: pool, nama pool, base mint, strategy, alasan tutup, PnL, fee, dan hold time
+- Metadata heartbeat agen: agent ID, versi, timestamp, dan flag kapabilitas dasar
+- **Private key dan saldo wallet tidak pernah dikirim**
 
-HiveMind failures are non-blocking. If Agent Meridian is unavailable, the agent logs a warning and keeps running.
+Kegagalan HiveMind bersifat non-blocking. Jika Agent Meridian tidak tersedia, agen mencatat peringatan dan tetap berjalan.
 
 ### Setup
 
-No manual HiveMind registration command is required for the shared Agent Meridian setup. `agentId` is generated automatically on startup if it is missing.
+Tidak diperlukan perintah registrasi HiveMind manual untuk setup Agent Meridian bersama. `agentId` dibuat otomatis saat startup jika belum ada.
 
-To use a private HiveMind API key, check the Telegram announcement channel and set it as `hiveMindApiKey`.
+Untuk menggunakan HiveMind API key pribadi, cek channel pengumuman Telegram dan set sebagai `hiveMindApiKey`.
 
-Relevant config fields:
+Field konfigurasi yang relevan:
 
 ```json
 {
@@ -604,11 +604,11 @@ Relevant config fields:
 }
 ```
 
-Blank `hiveMindUrl` and `hiveMindApiKey` values intentionally fall back to the Agent Meridian defaults. Set `hiveMindPullMode` to `manual` if you do not want shared lessons and presets pulled automatically.
+Nilai kosong `hiveMindUrl` dan `hiveMindApiKey` sengaja fallback ke default Agent Meridian. Set `hiveMindPullMode` ke `manual` jika kamu tidak ingin pelajaran dan preset bersama ditarik secara otomatis.
 
-### Disable
+### Nonaktifkan
 
-There is currently no empty-string disable path for HiveMind; blank values fall back to the built-in Agent Meridian defaults. A true off switch should be implemented as an explicit config flag before documenting HiveMind as disabled by clearing fields.
+Saat ini belum ada jalur nonaktif melalui string kosong untuk HiveMind; nilai kosong akan fallback ke default Agent Meridian bawaan. Saklar nonaktif yang sesungguhnya harus diimplementasikan sebagai flag konfigurasi eksplisit sebelum mendokumentasikan HiveMind sebagai dinonaktifkan dengan mengosongkan field.
 
 ---
 
@@ -675,6 +675,6 @@ discord-listener/
 
 ## Disclaimer
 
-This software is provided as-is, with no warranty. Running an autonomous trading agent carries real financial risk — you can lose funds. Always start with `DRY_RUN=true` to verify behavior before going live. Never deploy more capital than you can afford to lose. This is not financial advice.
+Perangkat lunak ini disediakan apa adanya, tanpa jaminan. Menjalankan agen trading otonom memiliki risiko finansial nyata — kamu bisa kehilangan dana. Selalu mulai dengan `DRY_RUN=true` untuk memverifikasi perilaku sebelum live. Jangan pernah mendeploy modal lebih dari yang kamu siap untuk rugi. Ini bukan saran keuangan.
 
-The authors are not responsible for any losses incurred through use of this software.
+Penulis tidak bertanggung jawab atas kerugian yang timbul akibat penggunaan perangkat lunak ini.
