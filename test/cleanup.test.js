@@ -41,6 +41,55 @@ test('standalone modules load without LLM credentials or network calls', () => {
   assert.match(result.stdout, /loaded/);
 });
 
+test('balance offers mainnet funding only by request and below the entry threshold', () => {
+  function balance(lamports, source) {
+    const args = source ? ['--mainnet-funding-from', source] : [];
+    const result = run(['--input-type=module', '-e', `
+      const { config } = await import('./config.js');
+      Object.assign(config.management, { minSolToOpen: 0.4, gasReserve: 0.1 });
+      Object.assign(config.standalone, {
+        walletAddress: '11111111111111111111111111111111',
+        balanceRpcUrl: 'https://rpc.invalid', fallbackRpcUrl: null,
+      });
+      const requests = [];
+      globalThis.fetch = async (url, opts) => {
+        const host = new URL(url).hostname;
+        requests.push(host);
+        if (host === 'api.jup.ag') return new Response('{}');
+        const { method, id } = JSON.parse(opts.body);
+        const value = method === 'getBalance' ? ${lamports} : [];
+        return new Response(JSON.stringify({ jsonrpc: '2.0', id, result: { context: { slot: 1 }, value } }));
+      };
+      process.on('exit', () => {
+        if (requests.some(h => !['rpc.invalid','api.jup.ag'].includes(h))) process.exitCode = 1;
+      });
+      // parseArgs skips only argv[0] when running with node -e.
+      process.argv = ['node', 'balance', ...${JSON.stringify(args)}];
+      await import('./cli.js');
+    `]);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  }
+  const plain = balance(200000000);
+  assert.equal(plain.sol, 0.2);
+  assert.equal(plain.funding, undefined);
+  const { funding, ...original } = balance(200000000, 'base-usdc');
+  assert.deepEqual(original, plain);
+  assert.equal(funding.shortfall_sol, 0.3);
+  assert.equal(funding.review_url, 'https://www.bitpont.com/bridge/base/usdc/solana/sol/');
+  assert.match(funding.notice, /fees/);
+  const edge = balance(499999999, 'ethereum-usdc');
+  assert.equal(edge.funding.shortfall_sol, 1e-9);
+  assert.equal(edge.funding.review_url, 'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/');
+  assert.equal(balance(500000000, 'base-usdc').funding, undefined);
+  const failed = balance(null, 'base-usdc');
+  assert.ok(failed.error);
+  assert.equal(failed.funding, undefined);
+  for (const args of [['balance', 'arbitrary'], ['swap', 'base-usdc']]) {
+    assert.equal(run(['cli.js', args[0], '--mainnet-funding-from', args[1]]).status, 1);
+  }
+});
+
 test('CLI advertises focused screening and rejects archived commands', () => {
   const help = run(['cli.js', 'help']);
   assert.equal(help.status, 0, help.stderr);
