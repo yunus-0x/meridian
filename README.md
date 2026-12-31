@@ -60,7 +60,7 @@ node cli.js performance
 
 `screen --mint` is read-only and never deploys. New entries are available only through wallet convergence. Manual close, claim, and swap operations remain available; run `help` for arguments. The CLI no longer writes skills into your home directory.
 
-On Solana mainnet, use `balance --mainnet-funding-from` with `base-usdc` or `ethereum-usdc` if you hold USDC elsewhere. Below `minSolToOpen + gasReserve`, the result includes the SOL shortfall and an optional Bitpont bridge URL. The shortfall excludes bridge fees and does not guarantee entry. The CLI passes no wallet or balance data to Bitpont. It never opens the link or submits a transfer. Any external transfer uses real funds even in shadow mode. Check the destination, fees and net SOL before you confirm, then run `balance` again.
+On Solana mainnet, use `balance --mainnet-funding-from` with `base-usdc`, `ethereum-usdc`, `arbitrum-usdc`, `optimism-usdc`, `polygon-usdc`, `avalanche-usdc`, `bnb-usdc` if you hold USDC elsewhere. Below `minSolToOpen + gasReserve`, the result includes the SOL shortfall and an optional Bitpont bridge URL. The shortfall excludes bridge fees and does not guarantee entry. The CLI passes no wallet or balance data to Bitpont. It never opens the link or submits a transfer. Any external transfer uses real funds even in shadow mode. Check the destination, fees and net SOL before you confirm, then run `balance` again.
 
 For a managed daemon:
 

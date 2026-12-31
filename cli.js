@@ -8,7 +8,7 @@ Commands:
   start                           Start wallet monitoring and deterministic exits
   status                          Show persisted monitor state (no network)
   balance                         Read native SOL and token balances
-  balance --mainnet-funding-from base-usdc|ethereum-usdc
+  balance --mainnet-funding-from base-usdc|ethereum-usdc|arbitrum-usdc|optimism-usdc|polygon-usdc|avalanche-usdc|bnb-usdc
                                   Show SOL entry shortfall and optional Bitpont route
   positions [--wallet ADDRESS]    Read open positions
   pnl --pool ADDRESS --position ADDRESS
@@ -47,9 +47,18 @@ function requireFlag(key) { if (!flags[key]) throw new Error(`--${key} is requir
 async function main() {
   const [cmd = 'help', action] = positionals;
   if (flags.help || cmd === 'help') { process.stdout.write(HELP); return; }
+  const fundingRoutes = new Map([
+    ['base-usdc', 'https://www.bitpont.com/bridge/base/usdc/solana/sol/'],
+    ['ethereum-usdc', 'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/'],
+    ['arbitrum-usdc', 'https://www.bitpont.com/bridge/arbitrum/usdc/solana/sol/'],
+    ['optimism-usdc', 'https://www.bitpont.com/bridge/optimism/usdc/solana/sol/'],
+    ['polygon-usdc', 'https://www.bitpont.com/bridge/polygon/usdc/solana/sol/'],
+    ['avalanche-usdc', 'https://www.bitpont.com/bridge/avalanche/usdc/solana/sol/'],
+    ['bnb-usdc', 'https://www.bitpont.com/bridge/evm-56/usdc/solana/sol/'],
+  ]);
   const source = flags['mainnet-funding-from'];
-  if (source !== undefined && (cmd !== 'balance' || !['base-usdc', 'ethereum-usdc'].includes(source))) {
-    throw new Error('Use balance --mainnet-funding-from base-usdc or ethereum-usdc');
+  if (source !== undefined && (cmd !== 'balance' || !fundingRoutes.has(source))) {
+    throw new Error('Use balance --mainnet-funding-from base-usdc|ethereum-usdc|arbitrum-usdc|optimism-usdc|polygon-usdc|avalanche-usdc|bnb-usdc');
   }
   // Load config before tools so shadow mode is applied to every write.
   const { config } = await import('./config.js');
@@ -75,10 +84,8 @@ async function main() {
         shortfall_sol: shortfall,
         from: source,
         to: 'solana-mainnet-sol',
-        review_url: source === 'base-usdc'
-          ? 'https://www.bitpont.com/bridge/base/usdc/solana/sol/'
-          : 'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/',
-        notice: 'External transfers use real funds even in shadow mode. Bitpont may charge fees. Verify your own mainnet address and net SOL before confirming.',
+        review_url: fundingRoutes.get(source),
+        notice: (source === 'bnb-usdc' ? 'Use Binance-Peg USDC and keep BNB for gas. ' : '') + 'External transfers use real funds even in shadow mode. Bitpont may charge fees. Verify your own mainnet address and net SOL before confirming.',
       } });
     }
     case 'positions': return out(await (await import('./tools/dlmm.js')).getMyPositions({ force: true, wallet_address: flags.wallet }));

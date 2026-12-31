@@ -78,6 +78,10 @@ test('balance offers mainnet funding only by request and below the entry thresho
   assert.equal(funding.shortfall_sol, 0.3);
   assert.equal(funding.review_url, 'https://www.bitpont.com/bridge/base/usdc/solana/sol/');
   assert.match(funding.notice, /fees/);
+  for (const chain of ['arbitrum', 'optimism', 'polygon', 'avalanche', 'bnb']) {
+    const review = balance(200000000, chain + '-usdc').funding;
+    assert.equal(review.review_url, `https://www.bitpont.com/bridge/${chain === 'bnb' ? 'evm-56' : chain}/usdc/solana/sol/`);
+  }
   const edge = balance(499999999, 'ethereum-usdc');
   assert.equal(edge.funding.shortfall_sol, 1e-9);
   assert.equal(edge.funding.review_url, 'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/');
