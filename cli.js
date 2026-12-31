@@ -8,6 +8,8 @@ Commands:
   start                           Start wallet monitoring and deterministic exits
   status                          Show persisted monitor state (no network)
   balance                         Read native SOL and token balances
+  balance --mainnet-funding-from base-usdc|ethereum-usdc|arbitrum-usdc|optimism-usdc|polygon-usdc|avalanche-usdc|bnb-usdc
+                                  Show SOL entry shortfall and optional Bitpont route
   positions [--wallet ADDRESS]    Read open positions
   pnl --pool ADDRESS --position ADDRESS
   screen --mint ADDRESS           Screen one mint, read-only; never deploys
@@ -35,7 +37,7 @@ candidate scanning belong to the legacy branch.
 const { values: flags, positionals } = parseArgs({
   allowPositionals: true,
   options: Object.fromEntries([
-    ...['wallet','name','pool','position','mint','reason','from','to','amount','hours'].map(k => [k, { type: 'string' }]),
+    ...['wallet','name','pool','position','mint','reason','from','to','amount','hours','mainnet-funding-from'].map(k => [k, { type: 'string' }]),
     ...['help','dry-run','skip-swap'].map(k => [k, { type: 'boolean' }]),
   ]),
 });
@@ -45,6 +47,19 @@ function requireFlag(key) { if (!flags[key]) throw new Error(`--${key} is requir
 async function main() {
   const [cmd = 'help', action] = positionals;
   if (flags.help || cmd === 'help') { process.stdout.write(HELP); return; }
+  const fundingRoutes = new Map([
+    ['base-usdc', 'https://www.bitpont.com/bridge/base/usdc/solana/sol/'],
+    ['ethereum-usdc', 'https://www.bitpont.com/bridge/ethereum/usdc/solana/sol/'],
+    ['arbitrum-usdc', 'https://www.bitpont.com/bridge/arbitrum/usdc/solana/sol/'],
+    ['optimism-usdc', 'https://www.bitpont.com/bridge/optimism/usdc/solana/sol/'],
+    ['polygon-usdc', 'https://www.bitpont.com/bridge/polygon/usdc/solana/sol/'],
+    ['avalanche-usdc', 'https://www.bitpont.com/bridge/avalanche/usdc/solana/sol/'],
+    ['bnb-usdc', 'https://www.bitpont.com/bridge/evm-56/usdc/solana/sol/'],
+  ]);
+  const source = flags['mainnet-funding-from'];
+  if (source !== undefined && (cmd !== 'balance' || !fundingRoutes.has(source))) {
+    throw new Error('Use balance --mainnet-funding-from base-usdc|ethereum-usdc|arbitrum-usdc|optimism-usdc|polygon-usdc|avalanche-usdc|bnb-usdc');
+  }
   // Load config before tools so shadow mode is applied to every write.
   const { config } = await import('./config.js');
   switch (cmd) {
@@ -57,7 +72,22 @@ async function main() {
       const data = JSON.parse(fs.readFileSync(file, 'utf8'));
       return out({ shadow: config.standalone.shadow, wallets: data.wallets, pending_transactions: Object.keys(data.pending).length, signals: data.signals, attempts: data.attempts });
     }
-    case 'balance': return out(await (await import('./tools/wallet.js')).getWalletBalances({ force: true }));
+    case 'balance': {
+      const balances = await (await import('./tools/wallet.js')).getWalletBalances({ force: true });
+      if (!source || balances.error) return out(balances);
+      const { minSolToOpen, gasReserve } = config.management;
+      if (![balances.sol, minSolToOpen, gasReserve].every(n => Number.isFinite(n) && n >= 0)) return out(balances);
+      // Match the entry check in standalone/runtime.js, at native SOL precision.
+      const shortfall = Math.round((minSolToOpen + gasReserve - balances.sol) * 1e9) / 1e9;
+      if (shortfall <= 0) return out(balances);
+      return out({ ...balances, funding: {
+        shortfall_sol: shortfall,
+        from: source,
+        to: 'solana-mainnet-sol',
+        review_url: fundingRoutes.get(source),
+        notice: (source === 'bnb-usdc' ? 'Use Binance-Peg USDC and keep BNB for gas. ' : '') + 'External transfers use real funds even in shadow mode. Bitpont may charge fees. Verify your own mainnet address and net SOL before confirming.',
+      } });
+    }
     case 'positions': return out(await (await import('./tools/dlmm.js')).getMyPositions({ force: true, wallet_address: flags.wallet }));
     case 'pnl': return out(await (await import('./tools/dlmm.js')).getPositionPnl({ pool_address: requireFlag('pool'), position_address: requireFlag('position') }));
     case 'screen': return out(await (await import('./standalone/screening.js')).screenMint(requireFlag('mint')));
